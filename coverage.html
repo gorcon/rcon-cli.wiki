@@ -3,7 +3,7 @@
 <html>
 	<head>
 		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-		<title>gorcon: Go Coverage Report</title>
+		<title>config: Go Coverage Report</title>
 		<style>
 			body {
 				background: black;
@@ -55,13 +55,11 @@
 			<div id="nav">
 				<select id="files">
 				
-				<option value="file0">github.com/gorcon/rcon-cli/cmd/gorcon/main.go (0.0%)</option>
+				<option value="file0">github.com/gorcon/rcon-cli/internal/config/config.go (93.3%)</option>
 				
-				<option value="file1">github.com/gorcon/rcon-cli/internal/config/config.go (93.3%)</option>
+				<option value="file1">github.com/gorcon/rcon-cli/internal/executor/executor.go (92.9%)</option>
 				
-				<option value="file2">github.com/gorcon/rcon-cli/internal/executor/executor.go (92.9%)</option>
-				
-				<option value="file3">github.com/gorcon/rcon-cli/internal/logger/logger.go (74.1%)</option>
+				<option value="file2">github.com/gorcon/rcon-cli/internal/logger/logger.go (74.1%)</option>
 				
 				</select>
 			</div>
@@ -75,33 +73,7 @@
 		</div>
 		<div id="content">
 		
-		<pre class="file" id="file0" style="display: none">package main
-
-import (
-        "fmt"
-        "os"
-
-        "github.com/gorcon/rcon-cli/internal/executor"
-)
-
-// Version displays service version in semantic versioning (http://semver.org/).
-// Can be replaced while compiling with flag `-ldflags "-X main.Version=${VERSION}"`.
-var Version = "develop"
-
-func main() <span class="cov0" title="0">{
-        exec := executor.NewExecutor(os.Stdin, os.Stdout, Version)
-
-        if err := exec.Run(os.Args); err != nil </span><span class="cov0" title="0">{
-                fmt.Fprintln(os.Stderr, err)
-                exec.Close()
-                os.Exit(1)
-        }</span>
-
-        <span class="cov0" title="0">exec.Close()</span>
-}
-</pre>
-		
-		<pre class="file" id="file1" style="display: none">package config
+		<pre class="file" id="file0" style="display: none">package config
 
 import (
         "encoding/json"
@@ -216,7 +188,7 @@ func (cfg *Config) parse(name string) error <span class="cov8" title="1">{
 }
 </pre>
 		
-		<pre class="file" id="file2" style="display: none">package executor
+		<pre class="file" id="file1" style="display: none">package executor
 
 import (
         "bufio"
@@ -583,7 +555,7 @@ func (executor *Executor) execute(w io.Writer, ses *config.Session, command stri
 }
 </pre>
 		
-		<pre class="file" id="file3" style="display: none">package logger
+		<pre class="file" id="file2" style="display: none">package logger
 
 import (
         "errors"
