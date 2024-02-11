@@ -57,9 +57,11 @@
 				
 				<option value="file0">github.com/gorcon/rcon-cli/internal/config/config.go (93.3%)</option>
 				
-				<option value="file1">github.com/gorcon/rcon-cli/internal/executor/executor.go (92.9%)</option>
+				<option value="file1">github.com/gorcon/rcon-cli/internal/config/session.go (0.0%)</option>
 				
-				<option value="file2">github.com/gorcon/rcon-cli/internal/logger/logger.go (74.1%)</option>
+				<option value="file2">github.com/gorcon/rcon-cli/internal/executor/executor.go (87.5%)</option>
+				
+				<option value="file3">github.com/gorcon/rcon-cli/internal/logger/logger.go (74.1%)</option>
 				
 				</select>
 			</div>
@@ -188,7 +190,56 @@ func (cfg *Config) parse(name string) error <span class="cov8" title="1">{
 }
 </pre>
 		
-		<pre class="file" id="file1" style="display: none">package executor
+		<pre class="file" id="file1" style="display: none">package config
+
+import (
+        "encoding/json"
+        "fmt"
+        "io"
+        "time"
+)
+
+// Allowed protocols.
+const (
+        ProtocolRCON    = "rcon"
+        ProtocolTELNET  = "telnet"
+        ProtocolWebRCON = "web"
+)
+
+// DefaultProtocol contains the default protocol for connecting to a
+// remote server.
+const DefaultProtocol = ProtocolRCON
+
+// DefaultTimeout contains the default dial and execute timeout.
+const DefaultTimeout = 10 * time.Second
+
+// Session contains details for making a request on a remote server.
+type Session struct {
+        Address  string `json:"address" yaml:"address"`
+        Password string `json:"password" yaml:"password"`
+        // Log is the name of the file to which requests will be logged.
+        // If not specified, no logging will be performed.
+        Log        string        `json:"log" yaml:"log"`
+        Type       string        `json:"type" yaml:"type"`
+        SkipErrors bool          `json:"skip_errors" yaml:"skip_errors"`
+        Timeout    time.Duration `json:"timeout" yaml:"timeout"`
+        Variables  bool          `json:"-" yaml:"-"`
+}
+
+func (s *Session) Print(w io.Writer) error <span class="cov0" title="0">{
+        js, err := json.MarshalIndent(s, "", "  ")
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov0" title="0">_, _ = fmt.Fprint(w, "Print session:\n")
+        _, _ = fmt.Fprint(w, string(js)+"\n")
+
+        return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package executor
 
 import (
         "bufio"
@@ -213,7 +264,6 @@ const CommandQuit = ":q"
 
 // CommandsResponseSeparator is symbols that is written between responses of
 // several commands if more than one command was called.
-// TODO: Add to config.
 const CommandsResponseSeparator = "--------"
 
 // Errors.
@@ -277,6 +327,7 @@ func (executor *Executor) NewSession(c *cli.Context) (*config.Session, error) <s
                 Log:        c.String("log"),
                 SkipErrors: c.Bool("skip"),
                 Timeout:    c.Duration("timeout"),
+                Variables:  c.Bool("variables"),
         }
 
         if ses.Address != "" &amp;&amp; ses.Password != "" </span><span class="cov8" title="1">{
@@ -350,7 +401,7 @@ func (executor *Executor) Execute(w io.Writer, ses *config.Session, commands ...
         <span class="cov8" title="1">if ses.Type == config.ProtocolWebRCON </span><span class="cov8" title="1">{
                 defer func() </span><span class="cov8" title="1">{
                         if executor.client != nil </span><span class="cov8" title="1">{
-                                executor.client.Close()
+                                _ = executor.client.Close()
                                 executor.client = nil
                         }</span>
                 }()
@@ -366,7 +417,7 @@ func (executor *Executor) Execute(w io.Writer, ses *config.Session, commands ...
                 }</span>
 
                 <span class="cov8" title="1">if i+1 != len(commands) </span><span class="cov8" title="1">{
-                        fmt.Fprintln(w, CommandsResponseSeparator)
+                        _, _ = fmt.Fprintln(w, CommandsResponseSeparator)
                 }</span>
         }
 
@@ -377,18 +428,18 @@ func (executor *Executor) Execute(w io.Writer, ses *config.Session, commands ...
 // and prints the responses.
 func (executor *Executor) Interactive(r io.Reader, w io.Writer, ses *config.Session) error <span class="cov8" title="1">{
         if ses.Address == "" </span><span class="cov8" title="1">{
-                fmt.Fprint(w, "Enter remote host and port [ip:port]: ")
-                fmt.Fscanln(r, &amp;ses.Address)
+                _, _ = fmt.Fprint(w, "Enter remote host and port [ip:port]: ")
+                _, _ = fmt.Fscanln(r, &amp;ses.Address)
         }</span>
 
         <span class="cov8" title="1">if ses.Password == "" </span><span class="cov8" title="1">{
-                fmt.Fprint(w, "Enter password: ")
-                fmt.Fscanln(r, &amp;ses.Password)
+                _, _ = fmt.Fprint(w, "Enter password: ")
+                _, _ = fmt.Fscanln(r, &amp;ses.Password)
         }</span>
 
         <span class="cov8" title="1">if ses.Type == "" </span><span class="cov8" title="1">{
-                fmt.Fprint(w, "Enter protocol type (empty for rcon): ")
-                fmt.Fscanln(r, &amp;ses.Type)
+                _, _ = fmt.Fprint(w, "Enter protocol type (empty for rcon): ")
+                _, _ = fmt.Fscanln(r, &amp;ses.Type)
         }</span>
 
         <span class="cov8" title="1">switch ses.Type </span>{
@@ -399,7 +450,7 @@ func (executor *Executor) Interactive(r io.Reader, w io.Writer, ses *config.Sess
                         return err
                 }</span>
 
-                <span class="cov8" title="1">fmt.Fprintf(w, "Waiting commands for %s (or type %s to exit)\n&gt; ", ses.Address, CommandQuit)
+                <span class="cov8" title="1">_, _ = fmt.Fprintf(w, "Waiting commands for %s (or type %s to exit)\n&gt; ", ses.Address, CommandQuit)
 
                 scanner := bufio.NewScanner(r)
                 for scanner.Scan() </span><span class="cov8" title="1">{
@@ -414,10 +465,10 @@ func (executor *Executor) Interactive(r io.Reader, w io.Writer, ses *config.Sess
                                 }</span>
                         }
 
-                        <span class="cov8" title="1">fmt.Fprint(w, "&gt; ")</span>
+                        <span class="cov8" title="1">_, _ = fmt.Fprint(w, "&gt; ")</span>
                 }
         default:<span class="cov0" title="0">
-                fmt.Fprintf(w, "Unsupported protocol type (%q). Allowed %q, %q and %q protocols\n",
+                _, _ = fmt.Fprintf(w, "Unsupported protocol type (%q). Allowed %q, %q and %q protocols\n",
                         ses.Type, config.ProtocolRCON, config.ProtocolWebRCON, config.ProtocolTELNET)</span>
         }
 
@@ -498,6 +549,12 @@ func (executor *Executor) getFlags() []cli.Flag <span class="cov8" title="1">{
                         Usage:   "Set dial and execute timeout",
                         Value:   config.DefaultTimeout,
                 },
+                &amp;cli.BoolFlag{
+                        Name:    "variables",
+                        Aliases: []string{"V"},
+                        Usage:   "Print stored variables and exit",
+                        Value:   false,
+                },
         }
 }</span>
 
@@ -506,6 +563,12 @@ func (executor *Executor) action(c *cli.Context) error <span class="cov8" title=
         ses, err := executor.NewSession(c)
         if err != nil </span><span class="cov0" title="0">{
                 return err
+        }</span>
+
+        <span class="cov8" title="1">if ses.Variables </span><span class="cov0" title="0">{
+                executor.printVariables(ses, c)
+
+                return nil
         }</span>
 
         <span class="cov8" title="1">commands := c.Args().Slice()
@@ -536,26 +599,35 @@ func (executor *Executor) execute(w io.Writer, ses *config.Session, command stri
         result, err = executor.client.Execute(command)
         if result != "" </span><span class="cov8" title="1">{
                 result = strings.TrimSpace(result)
-                fmt.Fprintln(w, result)
+                _, _ = fmt.Fprintln(w, result)
         }</span>
 
         <span class="cov8" title="1">if err != nil </span><span class="cov8" title="1">{
                 if ses.SkipErrors </span><span class="cov0" title="0">{
-                        fmt.Fprintln(w, fmt.Errorf("execute: %w", err))
+                        _, _ = fmt.Fprintln(w, fmt.Errorf("execute: %w", err))
                 }</span> else<span class="cov8" title="1"> {
                         return fmt.Errorf("execute: %w", err)
                 }</span>
         }
 
         <span class="cov8" title="1">if err = logger.Write(ses.Log, ses.Address, command, result); err != nil </span><span class="cov0" title="0">{
-                fmt.Fprintln(w, fmt.Errorf("log: %w", err))
+                _, _ = fmt.Fprintln(w, fmt.Errorf("log: %w", err))
         }</span>
 
         <span class="cov8" title="1">return nil</span>
 }
+
+func (executor *Executor) printVariables(ses *config.Session, c *cli.Context) <span class="cov0" title="0">{
+        _, _ = fmt.Fprint(executor.w, "Got Print Variables param.\n")
+        _ = ses.Print(executor.w)
+
+        _, _ = fmt.Fprint(executor.w, "\nPrint other variables:\n")
+        _, _ = fmt.Fprintf(executor.w, "Path to config file (if used): %s\n", c.String("config"))
+        _, _ = fmt.Fprintf(executor.w, "Cofig environment: %s\n", c.String("env"))
+}</span>
 </pre>
 		
-		<pre class="file" id="file2" style="display: none">package logger
+		<pre class="file" id="file3" style="display: none">package logger
 
 import (
         "errors"
